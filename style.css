@@ -71,3 +71,5 @@ input[type=date],input[type=datetime-local]{min-width:0;max-width:100%;text-alig
 .tick{display:flex;align-items:center;gap:10px;min-height:44px}.tick input{width:24px;height:24px;margin:0;padding:0;-webkit-appearance:auto;appearance:auto;accent-color:var(--deep)}
 #card{display:block;width:100%;height:auto;border-radius:30px;margin-bottom:14px;box-shadow:0 16px 28px -16px rgba(10,80,90,.6)}
 #toast button{color:#9ff0ee;font-weight:800;padding:0 4px 0 14px;margin:-8px 0}
+.size img{width:min(184px,50%);right:6px;bottom:8px}.size p{max-width:47%}
+.size~.two .n{font-size:23px;white-space:nowrap}

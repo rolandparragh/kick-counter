@@ -17,7 +17,7 @@ Open the web address in Safari, tap **Share**, then **Add to Home Screen**. Open
 ## Change something
 
 `text.js` holds all texts, `app.js` the data and kick counter, `extras.js` everything else.
-Size pictures go in `img/size/`; add their names to `PICTURES` in `extras.js` and the files to `sw.js`.
+Size pictures are in `img/size/`, listed in `SIZES` in `extras.js` and in `sw.js`.
 
 There is no build step. After changing any file, raise `VERSION` in `sw.js`, otherwise phones keep the old copy.
 Never change `KEY` in `app.js`: it is where existing kicks are stored.

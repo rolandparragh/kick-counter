@@ -19,14 +19,13 @@ const LENGTH = [0.1, 0.2, 0.5, 1, 1.6, 2.3, 3, 4, 5, 7, 9, 10, 12, 13, 14, 15, 2
 const weight = w => Math.exp(0.578 + 0.332 * w - 0.00354 * w * w);
 const roundTo = (n, s) => Math.round(n / s) * s;
 const weightText = w => { const g = weight(w); return g >= 1000 ? `${(g / 1000).toLocaleString(S.lang === 'hu' ? 'hu-HU' : 'en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg` : `${roundTo(g, g < 100 ? 5 : 10)} g`; };
-/* First week, picture name, English, Hungarian. Matched to the typical size of the animal: by length up to week 17, by weight after that.
-   Add a name to PICTURES once img/size/<name>.webp exists. */
+/* First week, picture name, English, Hungarian. Matched to the typical size of the animal: by length up to week 17, by weight after that. The picture is img/size/<name>.webp. */
 const SIZES = [
-  [4, 'ladybird', 'a ladybird', 'katicabogár'], [8, 'bee', 'a bumblebee', 'poszméh'], [10, 'snail', 'a garden snail', 'kerti csiga'], [12, 'mouse', 'a harvest mouse', 'törpeegér'],
+  [4, 'ladybird', 'a ladybird', 'katicabogár'], [7, 'bee', 'a bumblebee', 'poszméh'], [9, 'snail', 'a garden snail', 'kerti csiga'], [12, 'mouse', 'a harvest mouse', 'törpeegér'],
   [14, 'chick', 'a newly hatched chick', 'naposcsibe'], [16, 'hamster', 'a hamster', 'hörcsög'], [18, 'owl', 'a little owl', 'kuvik'], [20, 'squirrel', 'a red squirrel', 'mókus'],
-  [22, 'chinchilla', 'a chinchilla', 'csincsilla'], [24, 'hedgehog', 'a hedgehog', 'sün'], [28, 'penguin', 'a little penguin', 'törpepingvin'], [30, 'rabbit', 'a lop-eared rabbit', 'lógófülű nyuszi'],
-  [32, 'kitten', 'a four-month-old kitten', 'négy hónapos kiscica'], [34, 'chihuahua', 'a chihuahua', 'csivava'], [37, 'otter', 'a small-clawed otter', 'kis vidra'], [39, 'lamb', 'a newborn lamb', 'újszülött bárány']];
-const PICTURES = [];
+  [22, 'chinchilla', 'a chinchilla', 'csincsilla'], [24, 'hedgehog', 'a hedgehog', 'sün'], [26, 'fox', 'a five-week-old fox cub', 'öthetes rókakölyök'], [28, 'penguin', 'a little penguin', 'törpepingvin'],
+  [30, 'rabbit', 'a lop-eared rabbit', 'lógófülű nyuszi'], [32, 'kitten', 'a four-month-old kitten', 'négy hónapos kiscica'], [34, 'chihuahua', 'a chihuahua', 'csivava'], [36, 'golden', 'a five-week-old golden puppy', 'öthetes golden kiskutya'],
+  [37, 'koala', 'a one-year-old koala', 'egyéves koala'], [38, 'otter', 'a small-clawed otter', 'kis vidra'], [39, 'lamb', 'a newborn lamb', 'újszülött bárány']];
 const sizeOf = w => SIZES.filter(x => x[0] <= w).at(-1);
 
 /* ---------- reports, always in Hungarian ---------- */
@@ -103,7 +102,7 @@ ${period === 'day' ? `<div class="env"><span class="n">${t.ready}</span>${ENVELO
     const next = S.visits.filter(v => v.when >= nowMinute()).sort((x, y) => x.when < y.when ? -1 : 1)[0];
     const packed = S.bag.filter(b => b.done).length;
     const tile = (v, title, sub) => `<button class="g tile ${v}" data-a="tab" data-v="${v}"><b>${title}</b><span>${sub}</span></button>`;
-    return `<div class="top"><h1>${esc(S.baby)}</h1></div>${a ? `<section class="hero size"><img src="img/${z && PICTURES.includes(z[1]) ? 'size/' + z[1] : 'asleep'}.webp" alt=""><h2>${t.age(a.w, a.d)}</h2><b>${t.toGo(a.left)}</b>${z ? `<p>${(w < 6 ? t.smaller : w < 18 ? t.size : t.asHeavy)(S.lang === 'hu' ? z[3] : z[2])}</p>` : ''}<div class="prog"><i style="width:${Math.min(100, (280 - a.left) / 2.8)}%"></i></div></section>
+    return `<div class="top"><h1>${esc(S.baby)}</h1></div>${a ? `<section class="hero size"><img src="img/${z ? 'size/' + z[1] : 'asleep'}.webp" alt=""><h2>${t.age(a.w, a.d)}</h2><b>${t.toGo(a.left)}</b>${z ? `<p>${(w < 6 ? t.smaller : w < 18 ? t.size : t.asHeavy)(S.lang === 'hu' ? z[3] : z[2])}</p>` : ''}<div class="prog"><i style="width:${Math.min(100, (280 - a.left) / 2.8)}%"></i></div></section>
 ${z ? `<div class="two"><div class="g">${t.long}<span class="n">${len < 1 ? `${(len * 10).toFixed(0)} mm` : `${len.toLocaleString(S.lang === 'hu' ? 'hu-HU' : 'en-GB')} cm`}</span></div><div class="g">${t.heavy}<span class="n">${w < 10 ? t.tiny : w < 15 ? t.light : weightText(w)}</span></div></div><p class="note" style="margin-top:8px">${t.avg}</p>` : ''}`
       : `<form class="g" data-f="due" novalidate><h2>${t.askDue}</h2><p style="margin:4px 0 10px">${t.askDueInfo}</p><label>${t.due}<input id="due" type="date" value="${S.due}"></label><button class="cta" style="margin:0">${t.save}</button></form>`}
 <div class="tiles">${tile('labor', t.labor, S.labor.at(-1)?.end === null ? t.laborRun : S.labor.length ? whenText(S.labor.at(-1).at.slice(0, 16)) : '–')}${tile('bag', t.bag, t.bagDone(packed, S.bag.length))}${tile('visits', t.visits, next ? `${whenText(next.when)}` : t.visitNone)}${tile('notes', t.notes, S.notes.length ? esc(S.notes.at(-1).text.slice(0, 40)) : t.noteNone)}${tile('keep', t.keep, t.keepHead(esc(S.baby)))}</div>`;

@@ -2,6 +2,8 @@
 const PREFIX = 'kick-counter-', VERSION = PREFIX + 'v2';
 const FILES = ['./', 'style.css', 'text.js', 'app.js', 'extras.js', 'manifest.webmanifest',
   'img/asleep.webp', 'img/awake.webp', 'img/icon-180.png', 'img/icon-192.png',
+  ...'ladybird bee snail mouse chick hamster owl squirrel chinchilla hedgehog fox penguin rabbit kitten chihuahua golden koala otter lamb'.split(' ')
+    .map(f => `img/size/${f}.webp`),
   ...['baloo-2-latin-700', 'baloo-2-latin-ext-700', 'nunito-latin-500', 'nunito-latin-ext-500', 'nunito-latin-800', 'nunito-latin-ext-800']
     .map(f => `fonts/${f}-normal.woff2`)];
 
