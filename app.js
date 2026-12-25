@@ -121,7 +121,7 @@ const SCREENS = {
   home: t => {
     const k = dayKicks(today()), s = left(), happy = Date.now() < happyUntil, lastK = S.kicks.at(-1);
     return `<div class="top"><div><h1>${esc(t.hello(S.mother))}</h1><small>${dateText(today(), { weekday: 'long', month: 'long', day: 'numeric' })}${ageText(today()) ? `<br>${ageText(today())}` : ''}</small></div>${topButtons(t, t.diff)}</div>
-${loveCard()}<section class="hero" data-a="poke">${decor()}<img id="asleep" src="${portrait(false)}" alt="" class="${happy ? 'off' : ''}"><img id="awake" src="${portrait(true)}" alt="" class="${happy ? 'hop' : 'off'}"><h2>${esc(t.kicked(S.baby))}</h2><span class="n big" id="count">${k.length}</span><b style="max-width:${104}px">${k.length >= S.goal ? t.done(S.goal) : t.of(S.goal)}</b><div class="prog"><i style="width:${Math.min(100, k.length / S.goal * 100)}%"></i></div></section>
+${loveCard()}<section class="hero" data-a="poke">${decor()}${todayStars()}<img id="asleep" src="${portrait(false)}" alt="" class="${happy ? 'off' : ''}"><img id="awake" src="${portrait(true)}" alt="" class="${happy ? 'hop' : 'off'}"><h2>${esc(t.kicked(S.baby))}</h2><span class="n big" id="count">${k.length}</span><b style="max-width:${104}px">${k.length >= S.goal ? t.done(S.goal) : t.of(S.goal)}</b><div class="prog"><i style="width:${Math.min(100, k.length / S.goal * 100)}%"></i></div></section>
 ${backupDue() ? `<div class="g remind"><p>${t.remind}</p><button data-a="backup">${t.remindNow}</button><button data-a="later">${t.remindLater}</button></div>` : ''}<div class="btnw"><svg viewBox="0 0 196 196" aria-hidden="true"><circle cx="98" cy="98" r="91" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="10"/><circle id="ring" cx="98" cy="98" r="91" fill="none" stroke="#ff8da0" stroke-width="10" stroke-linecap="round" pathLength="60" stroke-dasharray="${s} 60" ${s ? '' : 'opacity="0"'}/></svg><button class="kick" id="kick" data-a="kick" ${s ? 'disabled' : ''}>${s ? `<span class="n" id="sec">${s}</span><small>${t.next}</small>` : `<img src="img/kick.webp" alt=""><span class="n">${t.kick}</span>`}</button></div>
 <div class="pills"><button class="un" id="undo" data-a="undo" ${canUndo() ? '' : 'disabled'}>${ICON.undo}${t.undo}</button><button class="un" data-a="tab" data-v="missed">${ICON.plus}${t.missed}</button></div>
 ${s ? `<div class="g feel"><b>${t.strong}</b><div>${t.strength.map((x, i) => `<button data-a="feel" data-n="${i + 1}" aria-pressed="${lastK.s === i + 1}">${heart(i + 1)}${x}</button>`).join('')}</div></div>`
@@ -161,7 +161,8 @@ const ACT = {
     S = load(); if (left()) return draw();
     const d = new Date(), t = d.getTime();
     if (commit(n => { n.kicks.push({ t, at: stamp(d) }); n.kicks.sort((a, b) => a.t - b.t); n.undo = t; n.goals[iso(d)] = n.goal; })) happyUntil = t + 5000;
-    draw();
+    draw(); flyStar(t);
+    if (S.undo === t && dayKicks(today()).length === 1) toast(T().newStar(S.baby), `<button data-a="tab" data-v="sky">${T().showSky}</button>`);
   },
   undo() {
     S = load(); if (!canUndo()) return draw();

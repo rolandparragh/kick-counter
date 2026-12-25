@@ -30,6 +30,20 @@ function decor() {
   return bits.join('');
 }
 
+/* Every kick of today is a small star above the baby. A new one flies there from the button. */
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffd257" stroke="#fff6dc" stroke-width="1.500" stroke-linejoin="round" d="m12 2 2.900 6.400 7 .8-5.200 4.700 1.400 6.900L12 17.300l-6.100 3.500 1.400-6.900L2.100 9.200l7-.8z"/></svg>';
+function todayStars() {
+  return `<div class="mystars">${dayKicks(today()).slice(-60).map(k => { const r = random(k.t / 1000 | 0); return `<i data-t="${k.t}" style="left:${(46 + r() * 49).toFixed(1)}%;top:${(4 + r() * 21).toFixed(1)}%;width:${[11, 14, 18][(k.s || 2) - 1]}px">${STAR}</i>`; }).join('')}</div>`;
+}
+function flyStar(t) {
+  const goal = document.querySelector(`.mystars [data-t="${t}"]`), from = $('kick'); if (!goal || !from || !goal.animate || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const a = from.getBoundingClientRect(), b = goal.getBoundingClientRect(), z = document.documentElement.classList.contains('big') ? 1.14 : 1, x = (a.left + a.width / 2 - b.left - b.width / 2) / z, y = (a.top + a.height / 2 - b.top - b.height / 2) / z;
+  goal.classList.add('fly'); // the card must not cut the star off while it is on its way
+  const hero = goal.closest('.hero'); hero.classList.add('open');
+  const move = goal.animate([{ transform: `translate(${x}px,${y}px) scale(3.500)`, offset: 0 }, { transform: `translate(${x * .75}px,${y * .45}px) scale(3) rotate(150deg)`, offset: .5 }, { transform: 'scale(1.900) rotate(360deg)', offset: .85 }, { transform: 'scale(1) rotate(360deg)', offset: 1 }], { duration: 1300, easing: 'ease-in-out' });
+  move.onfinish = move.oncancel = () => { goal.classList.remove('fly'); hero.classList.remove('open'); };
+}
+
 /* ---------- something feels different ---------- */
 const callButton = p => `<a class="call" href="tel:${p.phone.replace(/[^\d+]/g, '')}">${ICON.phone}<span><b>${esc(p.name || T().roles[p.role])}</b><small>${T().roles[p.role]}, ${esc(p.phone)}</small></span></a>`;
 const byRole = () => [...S.people].sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role));
