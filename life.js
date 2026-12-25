@@ -18,6 +18,11 @@ const seg = (a, options, now) => `<div class="seg" style="grid-template-columns:
 const lookPanel = () => { const t = T(); return `<section class="g"><h3>${t.look}</h3>${seg('theme', Object.entries(t.themes), S.theme)}${seg('big', t.sizes.map((n, i) => [i, n]), Number(S.big))}${seg('lefty', t.hands.map((n, i) => [i, n]), Number(S.lefty))}<p class="note" style="margin:0">${t.themeInfo}</p></section>`; };
 
 /* ---------- the living baby ---------- */
+function portrait(awake) { // which picture suits the season and the hour
+  const d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate(), h = d.getHours(), eve = md >= 1224 && md <= 1226;
+  const santa = eve || (md >= 1201 || md <= 106) && !isNight();
+  return `img/${awake ? santa ? 'santa-awake' : 'awake' : santa ? 'santa-asleep' : isNight() ? 'night' : h >= 18 || h < 6 ? 'yawn' : 'asleep'}.webp`;
+}
 function decor() {
   const m = new Date().getMonth(), bits = [];
   if (isNight()) bits.push('<div class="stars"></div><i class="z z1">z</i><i class="z z2">z</i>');
@@ -87,7 +92,7 @@ Object.assign(SCREENS, {
     if (!S.birth) return before.home(t);
     const feed = S.care.filter(c => 'LRB'.includes(c.type)).at(-1), side = S.care.filter(c => 'LR'.includes(c.type)).at(-1), run = running();
     return `<div class="top"><div><h1>${esc(t.hello(S.mother))}</h1><small>${esc(t.oldDays(S.baby, Math.max(0, daysBetween(S.birth.day, today()))))}</small></div>${topButtons(t, t.babyHelp)}</div>${loveCard()}
-<section class="hero born" data-a="poke">${decor()}<img src="img/${run.some(c => c.type === 'sleep') ? 'asleep' : 'awake'}.webp" alt=""><h2>${feeding() ? t.feedNow : t.lastFeed}</h2><span class="n big">${feed ? `<span data-since="${feed.end ?? feed.id}" data-short="1">${agoText(feed)}</span>` : '–'}</span><b>${feed ? side ? t.nextSide(t.careT[side.type]) : '' : t.noFeed}</b></section>
+<section class="hero born" data-a="poke">${decor()}<img id="${run.some(c => c.type === 'sleep') ? 'asleep' : 'awake'}" src="${portrait(!run.some(c => c.type === 'sleep'))}" alt=""><h2>${feeding() ? t.feedNow : t.lastFeed}</h2><span class="n big">${feed ? `<span data-since="${feed.end ?? feed.id}" data-short="1">${agoText(feed)}</span>` : '–'}</span><b>${feed ? side ? t.nextSide(t.careT[side.type]) : '' : t.noFeed}</b></section>
 <div class="carepad">${CARE.map(c => { const r = run.find(x => x.type === c); return `<button class="g ${c} ${r ? 'on' : ''}" data-a="care" data-c="${c}"><b>${t.careT[c]}</b><span>${r ? `<span data-since="${r.id}">${clock(Date.now() - r.id)}</span><br>${t.stop}` : ''}</span></button>`; }).join('')}</div>
 ${careSummary(careStats(today()), t)}<div class="pills"><button class="un" data-a="tab" data-v="mood">${t.mood}</button></div><button class="diff" data-a="tab" data-v="help">${ICON.phone}${t.babyHelp}</button>`;
   },
@@ -210,6 +215,7 @@ function confetti() {
 function hush() { if (view !== 'week') shownWeek = 0; if (view !== 'open') opened = null; }
 function tickLife() {
   if (isNight() !== document.documentElement.classList.contains('night')) { dress(); if (screen() === 'home') draw(); }
+  if (screen() === 'home') for (const id of ['asleep', 'awake']) { const e = $(id), src = portrait(id === 'awake'); if (e && e.getAttribute('src') !== src) e.src = src; }
   for (const e of document.querySelectorAll('[data-since]')) e.textContent = (e.dataset.short ? short : clock)(Date.now() - e.dataset.since);
 }
 async function stayAwake() { // keeps the screen on only while a contraction or a feed is being timed
