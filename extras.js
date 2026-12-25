@@ -1,6 +1,6 @@
 'use strict';
 /* Summaries, pregnancy week and size, contraction timer, hospital bag, appointments, notes, keepsake. */
-const PARENT = { labor: 'baby', bag: 'baby', visits: 'baby', notes: 'baby', keep: 'baby' };
+const PARENT = { labor: 'baby', bag: 'baby', visits: 'baby', notes: 'baby', keep: 'baby', week: 'baby', album: 'baby', sky: 'baby', card: 'baby', paper: 'baby', go: 'baby', born: 'baby', mood: 'baby', firsts: 'baby', photos: 'baby', guess: 'baby', loved: 'baby', kicks: 'baby', missed: 'home', help: 'home', open: 'home', love: 'set', people: 'set' };
 const HOUR = 3600000, MIN = 60000;
 let period = 'day';
 
@@ -58,7 +58,7 @@ function report(p, day) {
     out.push(`Napi cél: ${g}`);
     if (k.length) out.push(`Első rúgás: ${hm(k[0])}`, `Utolsó rúgás: ${hm(k.at(-1))}`);
     if (reached) out.push(`Idő az elsőtől a(z) ${g}. rúgásig: ${huSpan(reached.t - k[0].t)}`);
-    if (k.length) out.push('', 'Időpontok:', ...k.map((x, i) => `${i + 1}. ${hm(x)}`));
+    if (k.length) out.push('', 'Időpontok:', ...k.map((x, i) => `${i + 1}. ${hm(x)}${x.s ? ` (${TEXT.hu.strength[x.s - 1].toLowerCase()})` : ''}${x.late ? ' (utólag rögzítve)' : ''}`));
   } else {
     out.push(`Napi átlag: ${s.avg === null ? '–' : huNumber(s.avg)} (a befejezett, feljegyzett napokból)`, `Feljegyzett napok: ${s.kept.length}`, `Cél elérve: ${s.hits} napon`, '', 'Naponta:');
     out.push(...s.days.map(x => `${huDate(x.d, { month: 'short', day: 'numeric', weekday: 'short' })}: ${x.k.length ? `${x.k.length} rúgás${x.reached ? `, cél (${goalOf(x.d)}) elérve ${hm(x.reached)}-kor` : ''}` : 'nincs feljegyzés'}${x.d === today() ? ' (a nap még tart)' : ''}`));
@@ -77,7 +77,7 @@ const nextId = arr => Math.max(Date.now(), ...arr.map(x => x.id + 1));
 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 const nowMinute = () => stamp(new Date()).slice(0, 16);
 const whenText = w => `${dateText(w.slice(0, 10), { weekday: 'short', month: 'short', day: 'numeric' })}, ${w.slice(11)}`;
-const subTop = title => `<div class="top"><button class="round" data-a="tab" data-v="baby" aria-label="${T().back}">${ICON.back}</button><h1 style="margin-right:auto">${title}</h1></div>`;
+const subTop = title => `<div class="top"><button class="round" data-a="tab" data-v="${PARENT[view] || 'baby'}" aria-label="${T().back}">${ICON.back}</button><h1 style="margin-right:auto">${title}</h1></div>`;
 const removeBtn = (key, id) => `<button class="x" data-a="remove" data-k="${key}" data-id="${id}" aria-label="${T().del}">${ICON.del}</button>`;
 const backupDue = () => { const from = S.backupAt || S.kicks[0]?.t; return !!from && Date.now() - from > 7 * 864e5 && Date.now() > S.backupLater; };
 
@@ -91,38 +91,38 @@ function activeTimes(t) {
 /* ---------- screens ---------- */
 Object.assign(SCREENS, {
   send: t => {
-    const r = report(period, sendDay), s = stats(period, sendDay);
+    const r = currentReport(), s = stats(period, sendDay);
     return `<div class="top"><h1>${t.sum}</h1></div><div class="seg three">${['day', 'week', 'month'].map((p, i) => `<button data-a="period" data-p="${p}" aria-pressed="${p === period}">${t.periods[i]}</button>`).join('')}</div>
 <div class="pick"><button class="round" data-a="move" data-n="-1" aria-label="${t.prevP}">${ICON.back}</button><span id="day">${periodText()}</span><button class="round" data-a="move" data-n="1" aria-label="${t.nextP}" ${s.to >= today() ? 'disabled' : ''}>${ICON.fwd}</button></div>
-${period === 'day' ? `<div class="env"><span class="n">${t.ready}</span>${ENVELOPE}</div>` : `<div class="tri"><div class="g">${t.total}<span class="n">${s.total}</span></div><div class="g">${t.average}<span class="n">${s.avg === null ? '–' : s.avg.toLocaleString(S.lang === 'hu' ? 'hu-HU' : 'en-GB', { maximumFractionDigits: 1 })}</span></div><div class="g">${t.goalDays}<span class="n">${s.hits}/${s.kept.length}</span></div></div>`}
+${period === 'day' || afterBirth(sendDay) ? `<div class="env"><span class="n">${t.ready}</span>${ENVELOPE}</div>` : `<div class="tri"><div class="g">${t.total}<span class="n">${s.total}</span></div><div class="g">${t.average}<span class="n">${s.avg === null ? '–' : s.avg.toLocaleString(S.lang === 'hu' ? 'hu-HU' : 'en-GB', { maximumFractionDigits: 1 })}</span></div><div class="g">${t.goalDays}<span class="n">${s.hits}/${s.kept.length}</span></div></div>`}
 <button class="cta" data-a="mail">${t.mail}</button><button class="sec" data-a="share">${t.share}</button><article class="g mail" lang="hu"><strong>${esc(r.title)}</strong><pre id="body">${esc(r.body)}</pre></article>`;
   },
   baby: t => {
     const a = age(today()), w = a && Math.min(40, a.w), z = w >= 4 ? sizeOf(w) : null, len = z && LENGTH[w - 4];
     const next = S.visits.filter(v => v.when >= nowMinute()).sort((x, y) => x.when < y.when ? -1 : 1)[0];
     const packed = S.bag.filter(b => b.done).length;
-    const tile = (v, title, sub) => `<button class="g tile ${v}" data-a="tab" data-v="${v}"><b>${title}</b><span>${sub}</span></button>`;
+    const tile = (v, title, sub = '') => `<button class="g tile ${v}" data-a="tab" data-v="${v}"><b>${title}</b><span>${sub}</span></button>`;
     return `<div class="top"><h1>${esc(S.baby)}</h1></div>${a ? `<section class="hero size"><img src="img/${z ? 'size/' + z[1] : 'asleep'}.webp" alt=""><h2>${t.age(a.w, a.d)}</h2><b>${t.toGo(a.left)}</b>${z ? `<p>${(w < 6 ? t.smaller : w < 18 ? t.size : t.asHeavy)(S.lang === 'hu' ? z[3] : z[2])}</p>` : ''}<div class="prog"><i style="width:${Math.min(100, (280 - a.left) / 2.8)}%"></i></div></section>
 ${z ? `<div class="two"><div class="g">${t.long}<span class="n">${len < 1 ? `${(len * 10).toFixed(0)} mm` : `${len.toLocaleString(S.lang === 'hu' ? 'hu-HU' : 'en-GB')} cm`}</span></div><div class="g">${t.heavy}<span class="n">${w < 10 ? t.tiny : w < 15 ? t.light : weightText(w)}</span></div></div><p class="note" style="margin-top:8px">${t.avg}</p>` : ''}`
       : `<form class="g" data-f="due" novalidate><h2>${t.askDue}</h2><p style="margin:4px 0 10px">${t.askDueInfo}</p><label>${t.due}<input id="due" type="date" value="${S.due}"></label><button class="cta" style="margin:0">${t.save}</button></form>`}
-<div class="tiles">${tile('labor', t.labor, S.labor.at(-1)?.end === null ? t.laborRun : S.labor.length ? whenText(S.labor.at(-1).at.slice(0, 16)) : '–')}${tile('bag', t.bag, t.bagDone(packed, S.bag.length))}${tile('visits', t.visits, next ? `${whenText(next.when)}` : t.visitNone)}${tile('notes', t.notes, S.notes.length ? esc(S.notes.at(-1).text.slice(0, 40)) : t.noteNone)}${tile('keep', t.keep, t.keepHead(esc(S.baby)))}</div>`;
+${babyTiles(t, tile, w, next, packed)}`;
   },
   labor: t => {
     const run = S.labor.at(-1)?.end === null, recent = S.labor.filter(c => c.end !== null && Date.now() - c.id < HOUR), l = S.labor.slice(-40);
     const gaps = recent.slice(1).map((c, i) => c.id - recent[i].id), len = mean(recent.map(c => c.end - c.id)), gap = mean(gaps);
     return `${subTop(t.labor)}<button class="lab ${run ? 'run' : ''}" id="lab" data-a="lab"><span class="n" id="labt">${run ? clock(Date.now() - S.labor.at(-1).id) : t.laborStart}</span>${run ? `<b>${t.laborStop}</b>` : ''}</button>
 <div class="tri"><div class="g">${t.laborHour}<span class="n">${recent.length}</span></div><div class="g">${t.laborLen}<span class="n">${len === null ? '–' : clock(len)}</span></div><div class="g">${t.laborGap}<span class="n">${gap === null ? '–' : clock(gap)}</span></div></div>
-<p class="note care">${t.laborCare}</p><section class="g">${l.length ? l.map((c, i) => `<div class="li"><span class="n">${hm(c)}</span><span class="grow">${i && c.id - l[i - 1].id < 6 * HOUR ? t.every(clock(c.id - l[i - 1].id)) : dateText(c.at.slice(0, 10), { month: 'short', day: 'numeric' })}</span><b>${c.end === null ? t.laborRun : clock(c.end - c.id)}</b></div>`).reverse().join('') : `<p>${t.laborNone}</p>`}</section>${l.length ? `<button class="sec" data-a="remove" data-k="labor" data-id="${l.at(-1).id}">${t.laborDel}</button>` : ''}`;
+${run ? `<p class="note breathe">${t.breathe}</p>` : ''}<p class="note care">${t.laborCare}</p><section class="g">${l.length ? l.map((c, i) => `<div class="li"><span class="n">${hm(c)}</span><span class="grow">${i && c.id - l[i - 1].id < 6 * HOUR ? t.every(clock(c.id - l[i - 1].id)) : dateText(c.at.slice(0, 10), { month: 'short', day: 'numeric' })}</span><b>${c.end === null ? t.laborRun : clock(c.end - c.id)}</b></div>`).reverse().join('') : `<p>${t.laborNone}</p>`}</section>${l.length ? `<button class="sec" data-a="remove" data-k="labor" data-id="${l.at(-1).id}">${t.laborDel}</button>` : ''}`;
   },
   bag: t => `${subTop(t.bag)}<p class="note">${t.bagDone(S.bag.filter(b => b.done).length, S.bag.length)}. ${t.bagCare}</p><section class="g">${S.bag.map(b => `<div class="li"><button class="chk" role="checkbox" aria-checked="${b.done}" data-a="pack" data-id="${b.id}"><i></i><span>${b.key ? t.things[b.key] : esc(b.text)}</span></button>${removeBtn('bag', b.id)}</div>`).join('')}</section>
 <form class="g" data-f="bag"><label>${t.bagAdd}<input id="bag-text" maxlength="100" autocomplete="off"></label><button class="cta" style="margin:0">${t.add}</button></form>`,
   visits: t => {
     const now = nowMinute(), all = [...S.visits].sort((a, b) => a.when < b.when ? -1 : 1), row = v => `<div class="li"><span class="grow"><b>${esc(v.text)}</b><br>${whenText(v.when)}</span>${removeBtn('visits', v.id)}</div>`;
     const next = all.filter(v => v.when >= now), old = all.filter(v => v.when < now).reverse();
-    return `${subTop(t.visits)}<section class="g">${next.map(row).join('') || `<p>${t.visitNone}</p>`}</section><form class="g" data-f="visits" novalidate><label>${t.visitWhat}<input id="v-text" maxlength="200" autocomplete="off"></label><label>${t.visitWhen}<input id="v-when" type="datetime-local"></label><button class="cta" style="margin:0">${t.add}</button></form>${old.length ? `<section class="g"><h3>${t.past}</h3>${old.map(row).join('')}</section>` : ''}`;
+    return `${subTop(t.visits)}${next.length ? `<button class="sec" data-a="cal">${t.cal}</button><p class="note">${t.calInfo}</p>` : ''}<section class="g">${next.map(row).join('') || `<p>${t.visitNone}</p>`}</section><form class="g" data-f="visits" novalidate><label>${t.visitWhat}<input id="v-text" maxlength="200" autocomplete="off"></label><label>${t.visitWhen}<input id="v-when" type="datetime-local"></label><button class="cta" style="margin:0">${t.add}</button></form>${old.length ? `<section class="g"><h3>${t.past}</h3>${old.map(row).join('')}</section>` : ''}`;
   },
   notes: t => `${subTop(t.notes)}<form class="g" data-f="notes"><label>${t.noteNew}<textarea id="n-text" rows="3" maxlength="1000"></textarea></label><label class="tick"><input id="n-send" type="checkbox" checked> ${t.noteSend}</label><button class="cta" style="margin:0">${t.add}</button></form><section class="g">${S.notes.map(n => `<div class="li"><span class="grow"><b>${esc(n.text)}</b><br>${longDay(n.day)}${n.send ? '' : `, ${t.noteOut}`}</span>${removeBtn('notes', n.id)}</div>`).reverse().join('') || `<p>${t.noteNone}</p>`}</section>`,
-  keep: t => `${subTop(t.keep)}${S.kicks.length ? `<canvas id="card" width="1080" height="1350" role="img" aria-label="${esc(t.keepHead(S.baby))}: ${S.kicks.length}"></canvas><button class="cta" data-a="keepsake">${t.keepShare}</button>` : `<div class="g"><p>${t.keepNone}</p></div>`}`
+  keep: t => `${subTop(t.keep)}${S.kicks.length ? `<canvas id="card" width="1080" height="1350" role="img" aria-label="${esc(t.keepHead(S.baby))}: ${S.kicks.length}"></canvas><button class="cta" data-a="keepsake">${t.keepShare}</button><button class="sec" id="book" data-a="book">${t.bookMake}</button><p class="note">${t.bookInfo}</p>` : `<div class="g"><p>${t.keepNone}</p></div>`}`
 });
 
 async function paintKeepsake() {
@@ -145,13 +145,13 @@ function laborTick() { const c = S.labor.at(-1); if (c?.end === null && $('labt'
 
 /* ---------- actions ---------- */
 const plainDraw = draw;
-draw = function (form) { plainDraw(form); if (screen() === 'keep') paintKeepsake(); };
+draw = function (form) { plainDraw(form); if (screen() === 'keep') paintKeepsake(); afterDraw(); };
 let removed = null;
 Object.assign(ACT, {
   period(b) { period = b.dataset.p; draw(); },
   move(b) { const n = Number(b.dataset.n), [a, z] = range(period, sendDay), d = n < 0 ? shift(a, -1) : shift(z, 1); if (d <= today()) sendDay = d; draw(); },
-  mail() { location.href = mailLink(report(period, sendDay)); },
-  share() { const r = report(period, sendDay); return shareFile(r.file, 'text/plain', '\ufeff' + r.body.replace(/\n/g, '\r\n'), r.title); },
+  mail() { location.href = mailLink(currentReport()); },
+  share() { const r = currentReport(); return shareFile(r.file, 'text/plain', '\ufeff' + r.body.replace(/\n/g, '\r\n'), r.title); },
   lab() {
     const d = new Date();
     commit(n => { const c = n.labor.at(-1); if (c?.end === null) c.end = Math.max(c.id, d.getTime()); else n.labor.push({ id: nextId(n.labor), at: stamp(d), end: null }); }); draw();
@@ -170,10 +170,3 @@ Object.assign(FORM, {
   visits() { const text = str($('v-text').value, 200), when = $('v-when').value.slice(0, 16); if (text && when && commit(n => n.visits.push({ id: nextId(n.visits), when, text }))) draw(); },
   notes() { const text = str($('n-text').value, 1000), send = $('n-send').checked; if (text && commit(n => n.notes.push({ id: nextId(n.notes), day: today(), text, send }))) draw(); }
 });
-
-/* ---------- start ---------- */
-setInterval(tick, 250);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
-addEventListener('storage', e => { if (e.key === KEY) { S = load(); draw(readForm()); } });
-draw();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
