@@ -1,0 +1,83 @@
+'use strict';
+/* Weekly texts, week 16 to 41. Each row: baby, mother, letter in English, then the same in Hungarian.
+   General information only. Before changing a health statement, check it against the pages in SOURCES. */
+const SOURCES = {
+  weeks: [['NHS inform', 'https://www.nhsinform.scot/ready-steady-baby/pregnancy/your-baby-s-development/how-your-baby-develops-week-to-week/'], ['NHS', 'https://www.nhs.uk/best-start-in-life/pregnancy/week-by-week-guide-to-pregnancy/']],
+  move: [['NHS', 'https://www.nhs.uk/pregnancy/keeping-well/your-babys-movements/'], ['Tommy’s', 'https://www.tommys.org/pregnancy/symptom-checker/baby-fetal-movements']],
+  labour: [['NHS', 'https://www.nhs.uk/pregnancy/labour-and-birth/signs-of-labour/signs-that-labour-has-begun/']],
+  mood: [['NHS', 'https://www.nhs.uk/mental-health/conditions/post-natal-depression/overview/'], ['116-123', 'https://findahelpline.com/organizations/telefonos-lelki-elsosegely-szolgalat']],
+  newborn: [['NHS', 'https://www.nhs.uk/baby/health/when-to-get-urgent-medical-help-for-babies-and-children-under-5/'], ['NHS UHSussex', 'https://www.uhsussex.nhs.uk/wp-content/uploads/2022/10/Helping-your-baby-get-the-milk-they-need.pdf']],
+  paper: [['Digitális Állampolgár', 'https://dap.gov.hu/eletesemenyek/gyermekem-szuletik/megszuletett-a-gyermekem'], ['Magyar Államkincstár', 'https://www.allamkincstar.gov.hu/csaladok-tamogatasa/gyermekvallalas-tamogatasa/anyasagi-tamogatas']]
+};
+const WEEKS = {
+  16: ['The face muscles are at work, so little grimaces are possible.', 'Your bump may start to show. Loose, soft clothes are your friends.', 'Mama, I am practising funny faces. You will see them all later!',
+    'Már dolgoznak az arcizmok, lehetnek apró grimaszok.', 'Lassan látszani kezdhet a pocakod. Jöhetnek a bő, puha ruhák.', 'Mama, vicces arcokat gyakorlok. Később mindet megmutatom!'],
+  17: ['Fingerprints are forming, and nobody else will ever have the same ones.', 'Get up slowly if you feel dizzy, and drink regularly.', 'I have my very own fingerprints now. I plan to leave them on all your windows.',
+    'Alakul az ujjlenyomat, és senki másnak nem lesz ilyen.', 'Ha szédülsz, állj fel lassan, és igyál rendszeresen.', 'Már van saját ujjlenyomatom. Az összes ablakodon ott hagyom majd!'],
+  18: ['The ears are taking their place, and hearing is slowly developing.', 'The first flutters often come between weeks 16 and 24. All of that is normal.', 'Was that tickle me? Yes, it was me!',
+    'Helyükre kerülnek a fülek, és lassan fejlődik a hallás.', 'Az első finom mozgás többnyire a 16. és a 24. hét között jön. Ez mind rendben van.', 'Az a kis csiklandozás én voltam? Igen, én!'],
+  19: ['A creamy white layer starts to protect the skin.', 'Gentle walks are good for body and mind, if your doctor has no objection.', 'I am wearing a cream mask, like in a spa.',
+    'Krémes, fehér réteg kezdi védeni a bőrt.', 'Egy nyugodt séta testnek, léleknek jó, ha az orvosod sem ellenzi.', 'Krémpakolás van rajtam, mint egy szépségszalonban.'],
+  20: ['Halfway there! From head to heel it is about 25 cm now.', 'Halfway is worth a small celebration. What would feel good today?', 'Half the way is done, Mama. You are doing it so well.',
+    'Félidő! A fejtetőtől a sarokig már körülbelül 25 cm.', 'A félidő megér egy kis ünneplést. Mi esne jól ma?', 'Az út fele megvan, Mama. Nagyon ügyes vagy.'],
+  21: ['Small sips of the amniotic fluid are good swallowing practice.', 'If your calves cramp at night, gentle stretching often helps.', 'I am practising drinking. Milk soon, please!',
+    'Apró kortyokban nyeli a magzatvizet, így gyakorolja a nyelést.', 'Ha éjjel görcsöl a vádlid, sokszor segít egy óvatos nyújtás.', 'Gyakorlom az ivást. Nemsokára jöhet a tejci!'],
+  22: ['Fine, soft hair covers the body and keeps it cosy.', 'Put your feet up when you can. That is not laziness, it is work.', 'I am all fluffy, like a little peach.',
+    'Finom, puha pihe borítja a testet, és melegen tart.', 'Ha teheted, tedd fel a lábad. Ez nem lustaság, hanem munka.', 'Csupa pihe vagyok, mint egy kis barack.'],
+  23: ['Quiet and active times start to take turns.', 'You may notice when your baby likes to move. Getting to know that rhythm is useful.', 'I like to dance exactly when you lie down. Sorry!',
+    'Kezdi váltogatni a csendes és az élénk időszakokat.', 'Lassan észreveszed, mikor szeret mozogni. Jó megismerni ezt a ritmust.', 'Pont akkor szeretek táncolni, amikor lefekszel. Bocsi!'],
+  24: ['The lungs are growing and practising their movements.', 'From about now you should feel movement every day. If not, call your doctor or midwife.', 'Knock knock! From now on I say hello every day.',
+    'Nő a tüdő, és gyakorolja a légzőmozgást.', 'Körülbelül mostantól minden nap érezned kell mozgást. Ha nem, hívd az orvosod vagy a szülésznőd.', 'Kopp, kopp! Mostantól minden nap köszönök neked.'],
+  25: ['Touch and sound can now bring an answer: a wriggle or a kick.', 'Lay a hand on your bump and wait a little. Sometimes somebody answers.', 'When you stroke your tummy, I know it is you.',
+    'Érintésre, hangra már válaszolhat egy mocorgással vagy rúgással.', 'Tedd a kezed a pocakodra, és várj kicsit. Néha valaki válaszol.', 'Amikor megsimogatod a pocakod, tudom, hogy te vagy az.'],
+  26: ['The eyelids open for the first time around now.', 'Is your back sore? A pillow behind it and frequent small breaks can help.', 'I opened my eyes! It is a bit dark in here, but very cosy.',
+    'Nagyjából most nyílik ki először a szem.', 'Fáj a hátad? Segíthet egy párna mögötte és a sok kis szünet.', 'Kinyitottam a szemem! Kicsit sötét van itt, de nagyon kuckós.'],
+  27: ['The brain is growing fast, and sounds become more familiar.', 'Read a story aloud, or have Papa read it. Familiar voices are lovely.', 'Tell me a story again. The one with the bear.',
+    'Gyorsan fejlődik az agy, és egyre ismerősebbek a hangok.', 'Olvass fel egy mesét, vagy olvasson Apa. Az ismerős hang jó dolog.', 'Mesélj még egyszer! Azt a macisat.'],
+  28: ['Voices reach your baby now, and yours is the most familiar.', 'From now on, going to sleep on your side is recommended, left or right.', 'Mama, I can hear you now! Your voice is my favourite song.',
+    'Már eljutnak hozzá a hangok, és a tiéd a legismerősebb.', 'Mostantól oldalt fekve ajánlott elaludni, bal vagy jobb oldalon.', 'Mama, már hallak! A te hangod a kedvenc dalom.'],
+  29: ['A little fat under the skin makes your baby rounder.', 'Eat small portions more often if your stomach burns.', 'I am working on my cheeks, so there is something to kiss.',
+    'A bőr alatti zsírtól egyre gömbölyűbb lesz.', 'Ha ég a gyomrod, egyél gyakrabban kisebb adagokat.', 'A pofimat növesztem, hogy legyen mit puszilgatni.'],
+  30: ['Strong stretches and kicks: you may even see your bump move.', 'Bad headache, trouble seeing or sudden swelling? Call your doctor straight away.', 'Did you see that? That was my best kick so far!',
+    'Erős nyújtózás és rúgás: talán már látod is mozogni a pocakod.', 'Erős fejfájás, látászavar vagy hirtelen dagadás? Azonnal hívd az orvosodat.', 'Láttad? Ez volt az eddigi legjobb rúgásom!'],
+  31: ['The eyes can tell light from dark.', 'If you are out of breath, slow down. Your baby needs a lot of room.', 'Sometimes it gets rosy in here. Is that the sun, Mama?',
+    'A szem már megkülönbözteti a fényt és a sötétet.', 'Ha kifulladsz, lassíts. A babának sok hely kell.', 'Néha rózsaszín lesz itt a világ. Az a nap, Mama?'],
+  32: ['About 42 cm long. Many babies turn head down around this time.', 'A good moment to start the hospital bag, without any rush.', 'I tried a headstand. The view is great!',
+    'Körülbelül 42 cm. Sok baba nagyjából ekkor fordul fejjel lefelé.', 'Jó alkalom elkezdeni a kórházi csomagot, kapkodás nélkül.', 'Kipróbáltam a fejenállást. Szuper a kilátás!'],
+  33: ['The bones get harder, but the skull stays soft for the birth.', 'Ask someone for help with the heavy things. People like to be asked.', 'I am getting strong. But I still want to be carried by you.',
+    'Keményednek a csontok, de a koponya puha marad a szüléshez.', 'A nehéz dolgokhoz kérj segítséget. Az emberek szeretik, ha kérik őket.', 'Egyre erősebb vagyok. De azért te vigyél majd a karodban.'],
+  34: ['The lungs are getting ready for the first breath.', 'Write down which number to call and how you will get there.', 'I am practising for my first big "waaah". Get ready!',
+    'A tüdő készül az első lélegzetre.', 'Írd fel, melyik számot hívod, és hogyan juttok be.', 'Gyakorlom az első nagy „oáá”-t. Készülj!'],
+  35: ['Space is getting tight, but your baby should not move less.', 'Movements may feel different, but should not become fewer. If they do, call straight away.', 'It is snug in here, like under a heavy blanket.',
+    'Szűkül a hely, de a baba ettől nem mozoghat kevesebbet.', 'A mozgás másmilyen lehet, de ritkább nem. Ha mégis, azonnal telefonálj.', 'Jó szoros itt, mint egy vastag takaró alatt.'],
+  36: ['The head may sink into the pelvis now.', 'Breathing may become easier, while trips to the toilet become more frequent.', 'I moved down a floor. Closer to the exit!',
+    'A fej most már beilleszkedhet a medencébe.', 'Könnyebb lehet a légzés, viszont gyakoribb a mosdó.', 'Egy emelettel lejjebb költöztem. Közelebb a kijárathoz!'],
+  37: ['Your baby is gaining weight and gathering strength for the birth.', 'Cook a little extra and freeze it. You will thank yourself later.', 'I have almost packed my things. Have you?',
+    'Hízik, és erőt gyűjt a szüléshez.', 'Főzz egy kicsit többet, és fagyaszd le. Hálás leszel magadnak érte.', 'Én már majdnem összepakoltam. És te?'],
+  38: ['Most of the soft body hair is gone now.', 'Rest whenever you can. The washing can wait.', 'My fluff is falling out. I am dressing up for you.',
+    'A puha testszőrzet nagy része mostanra eltűnt.', 'Pihenj, amikor csak lehet. A mosás megvár.', 'Kihullott a pihém. Szépítkezem neked.'],
+  39: ['Everything is ready. Your baby keeps putting on a bit of weight.', 'It is fine to be impatient, excited and tired all at once.', 'I am only finishing my nap. Then I am coming.',
+    'Minden kész. A baba még hízik egy kicsit.', 'Teljesen rendben van, ha egyszerre vagy türelmetlen, izgatott és fáradt.', 'Még befejezem ezt az alvást, aztán jövök.'],
+  40: ['The due date is only an estimate. Few babies keep to it exactly.', 'Do something nice for just the two of you. Keep watching the movements.', 'Is it today? Or tomorrow? It is a surprise!',
+    'A várható nap csak becslés. Kevés baba tartja be pontosan.', 'Csinálj valami jót csak kettőtöknek. A mozgást továbbra is figyeld.', 'Ma? Vagy holnap? Meglepetés!'],
+  41: ['Some babies take a little longer.', 'Go to every check-up, and call straight away if movements change.', 'Sorry, Mama, it is so cosy with you. I am coming really soon.',
+    'Van, aki kicsit tovább marad.', 'Menj el minden vizsgálatra, és ha változik a mozgás, azonnal telefonálj.', 'Bocsi, Mama, olyan jó nálad. Mindjárt jövök, tényleg.']
+};
+/* From which week, English, Hungarian. The last one that applies is shown. */
+const PREPARE = [
+  [16, 'Write your questions for the next check-up into the notes.', 'Írd a jegyzetek közé a kérdéseidet a következő vizsgálatra.'],
+  [20, 'Look around for a birth preparation course.', 'Nézz körül szülésfelkészítő tanfolyamok között.'],
+  [24, 'In Hungary the glucose test is usually due between weeks 24 and 28. Ask how to prepare.', 'A terheléses vércukorvizsgálat általában a 24–28. hétre esik. Kérdezd meg, hogyan készülj.'],
+  [29, 'In Hungary an ultrasound is usually due between weeks 30 and 32. Is it booked?', 'A 30–32. hétre általában ultrahang esik. Megvan az időpont?'],
+  [32, 'Start the hospital bag and look at the paperwork list.', 'Kezdd el a kórházi csomagot, és nézd át a papírok listáját.'],
+  [34, 'Fill in the birth card and save the important phone numbers.', 'Töltsd ki a szülési kártyát, és mentsd el a fontos számokat.'],
+  [36, 'Try the way to the hospital once and fit the car seat.', 'Próbáljátok ki egyszer az utat a kórházig, és szereljétek be az autósülést.'],
+  [38, 'In Hungary heart monitoring (CTG) usually starts around week 38. Ask about your dates.', 'A CTG általában a 38. hét körül kezdődik. Kérdezz rá az időpontjaidra.']];
+/* First week, last week, English, Hungarian. */
+const QUESTIONS = [
+  [16, 23, 'Which exercise is good for me?', 'Milyen mozgás tesz jót nekem?'], [16, 27, 'Which supplements do I need?', 'Milyen étrend-kiegészítőre van szükségem?'],
+  [20, 41, 'Which movements are normal for my baby, and when should I call?', 'Milyen mozgás szokásos a babámnál, és mikor telefonáljak?'], [23, 28, 'How do I prepare for the glucose test?', 'Hogyan készüljek a terheléses vércukorvizsgálatra?'],
+  [28, 36, 'Which vaccinations do you recommend for me now?', 'Milyen védőoltást ajánl most nekem?'], [28, 41, 'Whom do I call at night or at weekends?', 'Kit hívjak éjjel vagy hétvégén?'],
+  [32, 38, 'Is the baby lying head down?', 'Fejjel lefelé fekszik a baba?'], [33, 37, 'Do I need a GBS test, and when?', 'Kell nekem GBS-szűrés, és mikor?'],
+  [34, 41, 'When exactly should I set off for the hospital?', 'Pontosan mikor induljak a kórházba?'], [34, 41, 'What pain relief is available?', 'Milyen fájdalomcsillapítás lehetséges?'],
+  [36, 41, 'Can my partner be there the whole time?', 'Végig bent lehet a párom?'], [39, 41, 'What happens if the due date passes?', 'Mi történik, ha túllépem a várható időpontot?']];
