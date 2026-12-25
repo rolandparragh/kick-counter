@@ -1,7 +1,7 @@
 // Makes the app work with no connection. Raise VERSION whenever any file changes.
-const PREFIX = 'kick-counter-', VERSION = PREFIX + 'v4';
+const PREFIX = 'kick-counter-', VERSION = PREFIX + 'v5';
 const FILES = ['./', 'style.css', 'text.js', 'text-more.js', 'weeks.js', 'app.js', 'extras.js', 'life.js', 'memories.js', 'manifest.webmanifest',
-  'img/asleep.webp', 'img/awake.webp', 'img/kick.webp', 'img/icon-180.png', 'img/icon-192.png',
+  'img/asleep.webp', 'img/awake.webp', 'img/kick.webp', 'img/yawn.webp', 'img/night.webp', 'img/santa-asleep.webp', 'img/santa-awake.webp', 'img/birthday-month.webp', 'img/birthday-year.webp', 'img/moon.webp', 'img/basket.webp', 'img/icon-180.png', 'img/icon-192.png',
   ...'ladybird bee snail mouse chick hamster owl squirrel chinchilla hedgehog fox penguin rabbit kitten chihuahua golden koala otter lamb'.split(' ')
     .map(f => `img/size/${f}.webp`),
   ...['baloo-2-latin-700', 'baloo-2-latin-ext-700', 'nunito-latin-500', 'nunito-latin-ext-500', 'nunito-latin-800', 'nunito-latin-ext-800']

@@ -18,11 +18,37 @@ const seg = (a, options, now) => `<div class="seg" style="grid-template-columns:
 const lookPanel = () => { const t = T(); return `<section class="g"><h3>${t.look}</h3>${seg('theme', Object.entries(t.themes), S.theme)}${seg('big', t.sizes.map((n, i) => [i, n]), Number(S.big))}${seg('lefty', t.hands.map((n, i) => [i, n]), Number(S.lefty))}<p class="note" style="margin:0">${t.themeInfo}</p></section>`; };
 
 /* ---------- the living baby ---------- */
+function birthday() { // full months since the birth if today is the day, otherwise 0; someone born on the 31st has it on the last day of a short month
+  if (!S.birth) return 0;
+  const [y, m, d] = S.birth.day.split('-').map(Number), n = new Date(), last = new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate();
+  return n.getDate() === Math.min(d, last) ? Math.max(0, (n.getFullYear() - y) * 12 + n.getMonth() + 1 - m) : 0;
+}
+function portrait(awake) { // which picture suits the season and the hour
+  const d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate(), h = d.getHours(), eve = md >= 1224 && md <= 1226;
+  if (S.birth && !awake) return `img/${isNight() ? 'moon' : 'basket'}.webp`;
+  if (awake && birthday()) return `img/birthday-${birthday() % 12 ? 'month' : 'year'}.webp`;
+  const santa = eve || (md >= 1201 || md <= 106) && !isNight();
+  return `img/${awake ? santa ? 'santa-awake' : 'awake' : santa ? 'santa-asleep' : isNight() ? 'night' : h >= 18 || h < 6 ? 'yawn' : 'asleep'}.webp`;
+}
 function decor() {
   const m = new Date().getMonth(), bits = [];
   if (isNight()) bits.push('<div class="stars"></div><i class="z z1">z</i><i class="z z2">z</i>');
   if (m === 11 || m < 2) bits.push(`<div class="snow">${[...Array(9)].map((_, i) => `<i style="left:${6 + i * 11}%;animation-delay:${-i * 1.7}s;animation-duration:${8 + i % 4 * 2}s"></i>`).join('')}</div>`);
   return bits.join('');
+}
+
+/* Every kick of today is a small star above the baby. A new one flies there from the button. */
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffd257" stroke="#fff6dc" stroke-width="1.500" stroke-linejoin="round" d="m12 2 2.900 6.400 7 .8-5.200 4.700 1.400 6.900L12 17.300l-6.100 3.500 1.400-6.900L2.100 9.200l7-.8z"/></svg>';
+function todayStars() {
+  return `<div class="mystars">${dayKicks(today()).slice(-60).map(k => { const r = random(k.t / 1000 | 0); return `<i data-t="${k.t}" style="left:${(46 + r() * 49).toFixed(1)}%;top:${(4 + r() * 21).toFixed(1)}%;width:${[11, 14, 18][(k.s || 2) - 1]}px">${STAR}</i>`; }).join('')}</div>`;
+}
+function flyStar(t) {
+  const goal = document.querySelector(`.mystars [data-t="${t}"]`), from = $('kick'); if (!goal || !from || !goal.animate || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const a = from.getBoundingClientRect(), b = goal.getBoundingClientRect(), z = document.documentElement.classList.contains('big') ? 1.14 : 1, x = (a.left + a.width / 2 - b.left - b.width / 2) / z, y = (a.top + a.height / 2 - b.top - b.height / 2) / z;
+  goal.classList.add('fly'); // the card must not cut the star off while it is on its way
+  const hero = goal.closest('.hero'); hero.classList.add('open');
+  const move = goal.animate([{ transform: `translate(${x}px,${y}px) scale(3.500)`, offset: 0 }, { transform: `translate(${x * .75}px,${y * .45}px) scale(3) rotate(150deg)`, offset: .5 }, { transform: 'scale(1.900) rotate(360deg)', offset: .85 }, { transform: 'scale(1) rotate(360deg)', offset: 1 }], { duration: 1300, easing: 'ease-in-out' });
+  move.onfinish = move.oncancel = () => { goal.classList.remove('fly'); hero.classList.remove('open'); };
 }
 
 /* ---------- something feels different ---------- */
@@ -86,8 +112,8 @@ Object.assign(SCREENS, {
   home: t => {
     if (!S.birth) return before.home(t);
     const feed = S.care.filter(c => 'LRB'.includes(c.type)).at(-1), side = S.care.filter(c => 'LR'.includes(c.type)).at(-1), run = running();
-    return `<div class="top"><div><h1>${esc(t.hello(S.mother))}</h1><small>${esc(t.oldDays(S.baby, Math.max(0, daysBetween(S.birth.day, today()))))}</small></div>${topButtons(t, t.babyHelp)}</div>${loveCard()}
-<section class="hero born" data-a="poke">${decor()}<img src="img/${run.some(c => c.type === 'sleep') ? 'asleep' : 'awake'}.webp" alt=""><h2>${feeding() ? t.feedNow : t.lastFeed}</h2><span class="n big">${feed ? `<span data-since="${feed.end ?? feed.id}" data-short="1">${agoText(feed)}</span>` : '–'}</span><b>${feed ? side ? t.nextSide(t.careT[side.type]) : '' : t.noFeed}</b></section>
+    return `<div class="top"><div><h1>${esc(t.hello(S.mother))}</h1><small>${esc(birthday() ? t.birthday(S.baby, birthday()) : t.oldDays(S.baby, Math.max(0, daysBetween(S.birth.day, today()))))}</small></div>${topButtons(t, t.babyHelp)}</div>${loveCard()}
+<section class="hero born" data-a="poke">${decor()}<img id="${run.some(c => c.type === 'sleep') ? 'asleep' : 'awake'}" src="${portrait(!run.some(c => c.type === 'sleep'))}" alt=""><h2>${feeding() ? t.feedNow : t.lastFeed}</h2><span class="n big">${feed ? `<span data-since="${feed.end ?? feed.id}" data-short="1">${agoText(feed)}</span>` : '–'}</span><b>${feed ? side ? t.nextSide(t.careT[side.type]) : '' : t.noFeed}</b></section>
 <div class="carepad">${CARE.map(c => { const r = run.find(x => x.type === c); return `<button class="g ${c} ${r ? 'on' : ''}" data-a="care" data-c="${c}"><b>${t.careT[c]}</b><span>${r ? `<span data-since="${r.id}">${clock(Date.now() - r.id)}</span><br>${t.stop}` : ''}</span></button>`; }).join('')}</div>
 ${careSummary(careStats(today()), t)}<div class="pills"><button class="un" data-a="tab" data-v="mood">${t.mood}</button></div><button class="diff" data-a="tab" data-v="help">${ICON.phone}${t.babyHelp}</button>`;
   },
@@ -99,7 +125,7 @@ ${careSummary(careStats(today()), t)}<div class="pills"><button class="un" data-
   baby: t => {
     if (!S.birth) return before.baby(t);
     const tile = (v, title, sub = '') => `<button class="g tile ${v}" data-a="tab" data-v="${v}"><b>${title}</b><span>${sub}</span></button>`, b = S.birth, next = S.visits.filter(v => v.when >= nowMinute()).sort((x, y) => x.when < y.when ? -1 : 1)[0];
-    return `<div class="top"><h1>${esc(S.baby)}</h1></div><section class="hero size"><img src="img/kick.webp" class="bundle" alt=""><h2>${esc(t.oldDays(S.baby, Math.max(0, daysBetween(b.day, today()))))}</h2><b style="margin-top:8px">${dateText(b.day, LONG)}${b.time ? `, ${b.time}` : ''}</b><p>${[b.g && t.weightG(b.g), b.cm && `${b.cm} cm`].filter(Boolean).join('<br>')}</p></section>
+    return `<div class="top"><h1>${esc(S.baby)}</h1></div><section class="hero size"><img src="img/moon.webp" class="bundle" alt=""><h2>${esc(t.oldDays(S.baby, Math.max(0, daysBetween(b.day, today()))))}</h2><b style="margin-top:8px">${dateText(b.day, LONG)}${b.time ? `, ${b.time}` : ''}</b><p>${[b.g && t.weightG(b.g), b.cm && `${b.cm} cm`].filter(Boolean).join('<br>')}</p></section>
 ${group(t.gHealth, [tile('mood', t.mood), tile('notes', t.notes, S.notes.length ? esc(S.notes.at(-1).text.slice(0, 40)) : t.noteNone), tile('visits', t.visits, next ? whenText(next.when) : t.visitNone), tile('paper', t.paper, doneOf('paper'))])}${group(t.gMemory, memoryTiles(t, tile))}<button class="sec" style="margin-top:14px" data-a="tab" data-v="born">${t.bEdit}</button>`;
   },
   help: t => {
@@ -126,7 +152,7 @@ ${ask.length ? `<section class="g"><h3>${t.wAsk}</h3>${ask.map(q => `<div class=
   card: t => `${subTop(t.card)}<p class="note">${t.cardInfo}</p><form class="g" data-f="card">${CARD.map(k => k === 'wishes' || k === 'health' ? `<label>${t.cardF[k]}<textarea id="c-${k}" rows="3" maxlength="600">${esc(S.card[k])}</textarea></label>` : field('c-' + k, t.cardF[k], 'maxlength="600"', S.card[k])).join('')}<button class="cta" style="margin:0">${t.save}</button></form><button class="sec" data-a="cardShare">${t.cardShare}</button>`,
   go: t => `${subTop(t.go)}<p class="note">${t.goInfo}</p>${byRole().filter(p => p.role === 'ward' || p.role === 'partner').map(callButton).join('')}<section class="g">${CHECKS.go.map(k => check('go', k, t.goT[k])).join('')}</section>`,
   paper: t => `${subTop(t.paper)}<p class="note">${t.paperInfo}</p><section class="g">${CHECKS.paper.map(k => check('paper', k, t.paperT[k][0], k === 'csed' && S.due && !S.birth ? `${t.paperT[k][1]} (${dateText(shift(S.due, -28), LONG)})` : k === 'grant' && S.birth ? `${t.paperT[k][1]} (${dateText(sixMonths(S.birth.day), LONG)})` : t.paperT[k][1])).join('')}</section>${sources('paper')}`,
-  born: t => { const b = S.birth || {}; return `${subTop(S.birth ? t.bEdit : t.born(esc(S.baby)))}<div class="wel"><img src="img/kick.webp" class="bundle" alt=""></div>${S.birth ? '' : `<p class="note">${t.bornInfo}</p>`}<form class="g" data-f="born" novalidate>${field('b-day', t.bDay, `type="date" max="${today()}"`, b.day || today())}${field('b-time', t.bTime, 'type="time"', b.time)}${field('b-g', t.bWeight, 'inputmode="numeric" maxlength="4"', b.g)}${field('b-cm', t.bLength, 'inputmode="decimal" maxlength="4"', b.cm)}<p class="err" id="err" role="alert" hidden></p><button class="cta" style="margin:0">${S.birth ? t.save : t.bSave}</button></form>${S.birth ? `<button class="sec" data-a="unborn">${t.bBack}</button>` : ''}`; },
+  born: t => { const b = S.birth || {}; return `${subTop(S.birth ? t.bEdit : t.born(esc(S.baby)))}<div class="wel"><img src="img/moon.webp" class="cradle" alt=""></div>${S.birth ? '' : `<p class="note">${t.bornInfo}</p>`}<form class="g" data-f="born" novalidate>${field('b-day', t.bDay, `type="date" max="${today()}"`, b.day || today())}${field('b-time', t.bTime, 'type="time"', b.time)}${field('b-g', t.bWeight, 'inputmode="numeric" maxlength="4"', b.g)}${field('b-cm', t.bLength, 'inputmode="decimal" maxlength="4"', b.cm)}<p class="err" id="err" role="alert" hidden></p><button class="cta" style="margin:0">${S.birth ? t.save : t.bSave}</button></form>${S.birth ? `<button class="sec" data-a="unborn">${t.bBack}</button>` : ''}`; },
   mood: t => { const last = S.mood.filter(m => m.day === today()).at(-1); return `${subTop(t.mood)}<p class="note">${t.moodInfo}</p><div class="g moods">${t.moods.map((m, i) => `<button data-a="mood" data-n="${i}" aria-pressed="${last?.m === i}">${face(i)}<span>${m}</span></button>`).join('')}</div>${last && last.m < 2 ? `<div class="g alert"><p>${t.moodLow}</p></div>` : ''}
 <div class="g"><p>${t.moodText}</p></div><div class="g alert"><p>${t.moodUrgent}</p></div>${emergency()}<a class="call" href="tel:116123">${ICON.phone}<span><b>116-123</b></span></a>${byRole().map(callButton).join('')}${S.mood.length ? `<section class="g"><div class="moodline">${S.mood.slice(-14).map(m => `<span>${face(m.m)}${dateText(m.day, { day: 'numeric' })}</span>`).join('')}</div></section>` : ''}${sources('mood')}`; },
   firsts: t => `${subTop(t.firsts)}<form class="g" data-f="firsts" novalidate><div class="chips">${t.firstsIdeas.map(x => `<button type="button" data-a="idea">${x}</button>`).join('')}</div>${field('f-what', t.firstsWhat, 'maxlength="200"')}${field('f-day', t.day, `type="date" max="${today()}"`, today())}<button class="cta" style="margin:0">${t.add}</button></form>${rows([...S.firsts].sort((a, b) => a.day < b.day ? 1 : -1).map(f => line(esc(f.text), dateText(f.day, LONG), removeBtn('firsts', f.id))), t.firstsNone)}`,
@@ -210,6 +236,7 @@ function confetti() {
 function hush() { if (view !== 'week') shownWeek = 0; if (view !== 'open') opened = null; }
 function tickLife() {
   if (isNight() !== document.documentElement.classList.contains('night')) { dress(); if (screen() === 'home') draw(); }
+  if (screen() === 'home') for (const id of ['asleep', 'awake']) { const e = $(id), src = portrait(id === 'awake'); if (e && e.getAttribute('src') !== src) e.src = src; }
   for (const e of document.querySelectorAll('[data-since]')) e.textContent = (e.dataset.short ? short : clock)(Date.now() - e.dataset.since);
 }
 async function stayAwake() { // keeps the screen on only while a contraction or a feed is being timed

@@ -3,7 +3,7 @@
 const met = () => { const a = age(today()); const w = S.birth ? 41 : a ? a.w : 0; return SIZES.filter(x => x[0] <= w); };
 Object.assign(SCREENS, {
   album: t => { const m = met().length; return `${subTop(t.album)}<p class="note">${t.albumInfo(m, SIZES.length)}</p><div class="animals">${SIZES.map((x, i) => `<figure class="${i < m ? '' : 'later'}"><img src="img/size/${x[1]}.webp" alt=""><figcaption>${i < m ? x[S.lang === 'hu' ? 3 : 2].replace(/^an? /, '') : '?'}<small>${t.fromWeek(x[0])}</small></figcaption></figure>`).join('')}</div>`; },
-  sky: t => `${subTop(t.sky(esc(S.baby)))}<canvas id="sky" class="canvas" width="1080" height="1400" role="img" aria-label="${t.skyInfo(S.kicks.length)}"></canvas><p class="note">${t.skyText}</p><button class="sec" data-a="skyShare">${t.keepShare}</button>`,
+  sky: t => `${subTop(t.sky(esc(S.baby)))}<div class="skybox"><canvas id="sky" class="canvas" width="1080" height="1400" role="img" aria-label="${t.skyInfo(S.kicks.length)}"></canvas>${lastKick() ? `<i class="newest" style="left:${starAt(lastKick()).x / 10.8}%;top:${starAt(lastKick()).y / 14}%"></i>` : ''}</div><p class="note">${t.skyText}</p><button class="sec" data-a="skyShare">${t.keepShare}</button>`,
   photos: t => `${subTop(t.photos)}<p class="note">${t.photosInfo}</p><button class="cta" data-a="photoAdd">${t.photoAdd}</button><input id="photo" type="file" accept="image/*" multiple hidden><div class="animals photos" id="shots"></div>`
 });
 const picture = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
@@ -12,11 +12,12 @@ const toBlob = (c, type, q) => new Promise(ok => c.toBlob(ok, type, q));
 
 /* ---------- sky: each kick has its own fixed place ---------- */
 function random(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let x = Math.imul(a ^ a >>> 15, 1 | a); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }; }
+function starAt(k) { const r = random(k.t / 1000 | 0); return { x: 40 + r() * 1000, y: 150 + r() * 780, r }; }
 async function paintSky(c) {
   if (!c) return; const x = c.getContext('2d'), W = c.width, H = c.height, now = today(), [baby] = await Promise.all([picture('img/asleep.webp'), fonts()]);
   const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#14152f'); g.addColorStop(.6, '#33285a'); g.addColorStop(1, '#8a5578'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   for (const k of S.kicks) {
-    const r = random(k.t / 1000 | 0), px = 40 + r() * (W - 80), py = 150 + r() * (H - 620), gold = k.at.startsWith(now), size = [3, 4.5, 7][(k.s || 2) - 1] * (.7 + r() * .6) * (gold ? 1.7 : 1);
+    const { x: px, y: py, r } = starAt(k), gold = k.at.startsWith(now), size = [3, 4.5, 7][(k.s || 2) - 1] * (.7 + r() * .6) * (gold ? 1.7 : 1);
     x.fillStyle = gold ? '#ffd98a' : `rgba(255,250,235,${.55 + r() * .45})`; x.beginPath();
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, d = i % 2 ? size * .42 : size * 1.7; x[i ? 'lineTo' : 'moveTo'](px + Math.cos(a) * d, py + Math.sin(a) * d); } x.fill();
   }
